@@ -1,0 +1,110 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: live-lab
+  name: live-app
+spec:
+  selector:
+    matchLabels:
+      app: live-app
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: live-app
+    spec:
+      containers:
+        - name: mariadb
+          image: mariadb:10
+          ports:
+            - containerPort: 3306
+          resources:
+            requests:
+              memory: "500Mi"
+              cpu: "100m"
+            limits:
+              memory: "500Mi"
+              cpu: "200m"
+          volumeMounts:
+            - mountPath: "/var/lib/mysql/"
+              name: mariadb-data-mount
+          env:
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mariadb-root-pass
+                  key: password
+                  optional: false
+            - name: MARIADB_USER
+              value: "liveuser"
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mariadb-db-pass
+                  key: password
+                  optional: false
+            - name: MARIADB_DATABASE
+              value: "live-lab"
+        - name: live
+          imagePullPolicy: IfNotPresent
+##### -------------------------------------------------- #####
+##### -----------EDITE APENAS A SEÇÃO ABAIXO------------ #####
+##### -------------------------------------------------- #####
+          image: aleknots/live:4.0.18
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "200m"
+            limits:
+              memory: "2Gi"
+              cpu: "1000m"
+          env:
+            - name: HEAP_INIT
+              value: 500m
+            - name: HEAP_MAX
+              value: 1g
+            - name: K8S_ENVIRONMENT
+              value: live-lab
+            - name: DB_USER
+              value: liveuser
+            - name: DB_LOCATION
+              value: pod
+##### -------------------------------------------------- #####
+##### -----------EDITE APENAS A SEÇÃO ACIMA------------- #####
+##### -------------------------------------------------- #####
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mariadb-db-pass
+                  key: password
+                  optional: false
+            - name: K8S_ENV_TYPE
+              value: non-prod
+            - name: IS_K8S
+              value: "yes"
+          ports:
+            - containerPort: 8080
+            - containerPort: 17042
+              protocol: TCP
+            - containerPort: 6000
+              protocol: TCP
+          volumeMounts:
+            - mountPath: "/data"
+              name: live-data-mount
+            - mountPath: "/opt/intelie/live/conf/license.lic"
+              name: live-license-config
+              subPath: "license.lic"
+      volumes:
+        - name: mariadb-data-mount
+          persistentVolumeClaim:
+            claimName: mariadb-data
+        - name: live-data-mount
+          persistentVolumeClaim:
+            claimName: live-data
+        - name: live-license-config
+          configMap:
+            name: live-license-default
+            items:
+              - key: "license.lic"
+                path: "license.lic"

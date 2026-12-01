@@ -1,0 +1,28 @@
+---
+# PVC para dados do MariaDB
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: mariadb-data
+  namespace: live-lab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 4Gi
+---
+# PVC para dados da aplicação Live
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: live-data
+  namespace: live-lab
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 10Gi

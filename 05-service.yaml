@@ -1,0 +1,24 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: live-service
+  namespace: live-lab
+spec:
+  selector:
+    app: live-app
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+    - name: live-tcp
+      protocol: TCP
+      port: 17042
+      targetPort: 17042
+    - name: live-liverig
+      protocol: TCP
+      port: 6000
+      targetPort: 6000
+  type: NodePort
